@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NeuraLink</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #1e1e2f; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 2rem; }
+    h1 { margin-bottom: 1rem; color: #00d4ff; text-shadow: 0 0 10px #00d4ff; }
+    #chat { width: 100%; max-width: 500px; background: #2c2c3e; border-radius: 12px; padding: 1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 0.5rem; max-height: 60vh; overflow-y: auto; }
+    .message { padding: 0.5rem 0.8rem; border-radius: 12px; max-width: 80%; word-wrap: break-word; }
+    .user { background: #007bff; color: #fff; align-self: flex-end; }
+    .ai { background: #44445a; color: #00d4ff; align-self: flex-start; }
+    #inputArea { display: flex; margin-top: 1rem; gap: 0.5rem; width: 100%; max-width: 500px; }
+    #prompt { flex: 1; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid #555; background: #1e1e2f; color: #fff; }
+    #send, #clear { padding: 0.5rem 1rem; border-radius: 12px; border: none; background: #00d4ff; color: #1e1e2f; cursor: pointer; font-weight: bold; }
+    #send:hover, #clear:hover { background: #00a3cc; }
+    #clear { margin-left: 0.5rem; background: #ff4b4b; color: #fff; }
+    a { margin-top: 1rem; color: #00d4ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>NeuraLink AI Chat</h1>
+  <div id="chat"></div>
+  <div id="inputArea">
+    <input id="prompt" type="text" placeholder="Type your message" />
+    <button id="send">Send</button>
+    <button id="clear">Clear Chat</button>
+  </div>
+  <a href="https://nic-liart.vercel.app/" target="_blank">Go to NeuraLink Deployment</a>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('prompt');
+    const send = document.getElementById('send');
+    const clear = document.getElementById('clear');
+
+    let chatHistory = [];
+
+    function addMessage(content, sender) {
+      const msg = document.createElement('div');
+      msg.textContent = content;
+      msg.classList.add('message', sender);
+      chat.appendChild(msg);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const message = input.value.trim();
+      if (!message) return;
+      addMessage(message, 'user');
+      chatHistory.push({ role: 'user', content: message });
+      input.value = '';
+      addMessage('...', 'ai'); // loading indicator
+
+      try {
+        const res = await fetch('/api/openai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: chatHistory })
+        });
+        const data = await res.json();
+        const aiMsg = data.choices?.[0]?.message?.content || 'No response';
+        chat.lastChild.textContent = aiMsg; // replace loading
+        chatHistory.push({ role: 'assistant', content: aiMsg });
+      } catch (err) {
+        chat.lastChild.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function clearChat() {
+      chat.innerHTML = '';
+      chatHistory = [];
+    }
+
+    send.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+    clear.addEventListener('click', clearChat);
+  </script>
+</body>
+</html>
